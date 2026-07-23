@@ -1,18 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../data/repositories/auth_repository.dart';
-import '../data/repositories/activity_repository.dart';
-import '../data/models/user_model.dart';
-import '../data/models/activity_model.dart';
-import '../data/models/leaderboard_model.dart';
-import '../data/datasources/gemini_service.dart';
-import '../data/datasources/weather_service.dart';
+import 'package:ecotrack/data/repositories/auth_repository.dart';
+import 'package:ecotrack/data/repositories/activity_repository.dart';
+import 'package:ecotrack/data/models/user_model.dart';
+import 'package:ecotrack/data/models/activity_model.dart';
+import 'package:ecotrack/data/models/leaderboard_model.dart';
+import 'package:ecotrack/data/datasources/gemini_service.dart';
+import 'package:ecotrack/data/datasources/weather_service.dart';
 
-// ─── Repositories ─────────────────────────────────────────────────────────────
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository());
 final activityRepositoryProvider = Provider<ActivityRepository>((ref) => ActivityRepository());
 
-// ─── Auth ─────────────────────────────────────────────────────────────────────
 final authStateProvider = StreamProvider<User?>((ref) {
   return ref.watch(authRepositoryProvider).authStateChanges;
 });
@@ -20,92 +18,73 @@ final authStateProvider = StreamProvider<User?>((ref) {
 final currentUserProvider = FutureProvider<UserModel?>((ref) async {
   final authState = ref.watch(authStateProvider);
   return authState.when(
-    data: (user) async {
-      if (user == null) return null;
-      return ref.read(authRepositoryProvider).getUserData(user.uid);
+    data: (User? u) async {
+      if (u == null) return null;
+      return ref.read(authRepositoryProvider).getUserData(u.uid);
     },
     loading: () => null,
     error: (_, __) => null,
   );
 });
 
-// ─── Activities ───────────────────────────────────────────────────────────────
 final activitiesProvider = StreamProvider<List<ActivityModel>>((ref) {
   final authState = ref.watch(authStateProvider);
   return authState.when(
-    data: (user) {
-      if (user == null) return const Stream.empty();
-      return ref.read(activityRepositoryProvider).getUserActivities(user.uid);
+    data: (User? u) {
+      if (u == null) return const Stream<List<ActivityModel>>.empty();
+      return ref.read(activityRepositoryProvider).getUserActivities(u.uid);
     },
-    loading: () => const Stream.empty(),
-    error: (_, __) => const Stream.empty(),
+    loading: () => const Stream<List<ActivityModel>>.empty(),
+    error: (_, __) => const Stream<List<ActivityModel>>.empty(),
   );
 });
 
 final todayCarbonProvider = FutureProvider<double>((ref) async {
-  final authState = ref.watch(authStateProvider);
-  final user = authState.asData?.value;
-  if (user == null) return 0.0;
-  return ref.read(activityRepositoryProvider).getTodayCarbon(user.uid);
+  final u = ref.watch(authStateProvider).asData?.value;
+  if (u == null) return 0.0;
+  return ref.read(activityRepositoryProvider).getTodayCarbon(u.uid);
 });
 
 final weeklyDataProvider = FutureProvider<Map<String, double>>((ref) async {
-  final authState = ref.watch(authStateProvider);
-  final user = authState.asData?.value;
-  if (user == null) return {};
-  return ref.read(activityRepositoryProvider).getWeeklyData(user.uid);
+  final u = ref.watch(authStateProvider).asData?.value;
+  if (u == null) return <String, double>{};
+  return ref.read(activityRepositoryProvider).getWeeklyData(u.uid);
 });
 
 final monthlyDataProvider = FutureProvider<Map<String, double>>((ref) async {
-  final authState = ref.watch(authStateProvider);
-  final user = authState.asData?.value;
-  if (user == null) return {};
-  return ref.read(activityRepositoryProvider).getMonthlyData(user.uid);
+  final u = ref.watch(authStateProvider).asData?.value;
+  if (u == null) return <String, double>{};
+  return ref.read(activityRepositoryProvider).getMonthlyData(u.uid);
 });
 
-final categoryBreakdownProvider =
-    FutureProvider<Map<ActivityCategory, double>>((ref) async {
-  final authState = ref.watch(authStateProvider);
-  final user = authState.asData?.value;
-  if (user == null) return {};
-  return ref.read(activityRepositoryProvider).getCategoryBreakdown(user.uid);
+final categoryBreakdownProvider = FutureProvider<Map<ActivityCategory, double>>((ref) async {
+  final u = ref.watch(authStateProvider).asData?.value;
+  if (u == null) return <ActivityCategory, double>{};
+  return ref.read(activityRepositoryProvider).getCategoryBreakdown(u.uid);
 });
 
-// ─── Leaderboard ──────────────────────────────────────────────────────────────
 final leaderboardProvider = FutureProvider<List<LeaderboardEntry>>((ref) async {
-  await Future.delayed(const Duration(milliseconds: 500));
+  await Future<void>.delayed(const Duration(milliseconds: 500));
   return LeaderboardEntry.getMockData();
 });
 
-// ─── Tips & AI ────────────────────────────────────────────────────────────────
 final greenTipsProvider = Provider<List<GreenTip>>((ref) => GreenTip.getDefaultTips());
 
 final aiTipsProvider = FutureProvider<String>((ref) async {
-  final todayCarbon = await ref.watch(todayCarbonProvider.future);
-  final categoryBreakdown = await ref.watch(categoryBreakdownProvider.future);
-  return GeminiService.getGreenTips(
-    todayCarbon: todayCarbon,
-    categoryBreakdown: categoryBreakdown,
-  );
+  final double carbon = await ref.watch(todayCarbonProvider.future);
+  final Map<ActivityCategory, double> breakdown = await ref.watch(categoryBreakdownProvider.future);
+  return GeminiService.getGreenTips(todayCarbon: carbon, categoryBreakdown: breakdown);
 });
 
-// ─── Weather ──────────────────────────────────────────────────────────────────
-final weatherProvider = FutureProvider<WeatherData>((ref) async {
-  return WeatherService.getWeather();
-});
+final weatherProvider = FutureProvider<WeatherData>((ref) async => WeatherService.getWeather());
 
-// ─── Add Activity ─────────────────────────────────────────────────────────────
 class AddActivityNotifier extends StateNotifier<AsyncValue<void>> {
   final ActivityRepository _repo;
   final String _userId;
 
   AddActivityNotifier(this._repo, this._userId) : super(const AsyncValue.data(null));
 
-  Future<void> addActivity({
-    required ActivityType type,
-    required double quantity,
-    String? note,
-  }) async {
+  Future<void> addActivity({required ActivityType type, required double quantity, String? note}) async {
     state = const AsyncValue.loading();
     try {
       await _repo.addActivity(userId: _userId, type: type, quantity: quantity, note: note);
@@ -116,9 +95,7 @@ class AddActivityNotifier extends StateNotifier<AsyncValue<void>> {
   }
 }
 
-final addActivityProvider =
-    StateNotifierProvider<AddActivityNotifier, AsyncValue<void>>((ref) {
-  final authState = ref.watch(authStateProvider);
-  final userId = authState.asData?.value?.uid ?? '';
-  return AddActivityNotifier(ref.read(activityRepositoryProvider), userId);
+final addActivityProvider = StateNotifierProvider<AddActivityNotifier, AsyncValue<void>>((ref) {
+  final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+  return AddActivityNotifier(ref.read(activityRepositoryProvider), uid);
 });

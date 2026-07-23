@@ -17,63 +17,22 @@ class LeaderboardEntry {
     required this.streakDays,
   });
 
-  factory LeaderboardEntry.fromMap(Map<String, dynamic> data) {
-    return LeaderboardEntry(
-      userId: data['userId'] ?? '',
-      displayName: data['displayName'] ?? '',
-      photoUrl: data['photoUrl'],
-      weeklyCarbon: (data['weeklyCarbon'] ?? 0).toDouble(),
-      greenPoints: data['greenPoints'] ?? 0,
-      rank: data['rank'] ?? 0,
-      streakDays: data['streakDays'] ?? 0,
-    );
-  }
-
-  // Mock data for demo
-  static List<LeaderboardEntry> getMockData() {
-    return [
-      const LeaderboardEntry(
-        userId: '1',
-        displayName: 'Minh Tuấn',
-        weeklyCarbon: 12.3,
-        greenPoints: 2850,
-        rank: 1,
-        streakDays: 45,
-      ),
-      const LeaderboardEntry(
-        userId: '2',
-        displayName: 'Thảo Nguyên',
-        weeklyCarbon: 15.7,
-        greenPoints: 2340,
-        rank: 2,
-        streakDays: 30,
-      ),
-      const LeaderboardEntry(
-        userId: '3',
-        displayName: 'Hồng Phúc',
-        weeklyCarbon: 18.2,
-        greenPoints: 1980,
-        rank: 3,
-        streakDays: 22,
-      ),
-      const LeaderboardEntry(
-        userId: '4',
-        displayName: 'Lan Anh',
-        weeklyCarbon: 21.5,
-        greenPoints: 1650,
-        rank: 4,
-        streakDays: 15,
-      ),
-      const LeaderboardEntry(
-        userId: '5',
-        displayName: 'Quang Dũng',
-        weeklyCarbon: 24.8,
-        greenPoints: 1320,
-        rank: 5,
-        streakDays: 12,
-      ),
-    ];
-  }
+  static List<LeaderboardEntry> getMockData() => const [
+        LeaderboardEntry(userId: '1', displayName: 'Minh Tuan',
+            weeklyCarbon: 12.3, greenPoints: 2850, rank: 1, streakDays: 45),
+        LeaderboardEntry(userId: '2', displayName: 'Thao Nguyen',
+            weeklyCarbon: 15.7, greenPoints: 2340, rank: 2, streakDays: 30),
+        LeaderboardEntry(userId: '3', displayName: 'Hong Phuc',
+            weeklyCarbon: 18.2, greenPoints: 1980, rank: 3, streakDays: 22),
+        LeaderboardEntry(userId: '4', displayName: 'Lan Anh',
+            weeklyCarbon: 21.5, greenPoints: 1650, rank: 4, streakDays: 15),
+        LeaderboardEntry(userId: '5', displayName: 'Quang Dung',
+            weeklyCarbon: 24.8, greenPoints: 1320, rank: 5, streakDays: 12),
+        LeaderboardEntry(userId: '6', displayName: 'Bao Chau',
+            weeklyCarbon: 28.1, greenPoints: 980, rank: 6, streakDays: 8),
+        LeaderboardEntry(userId: '7', displayName: 'Tuan Kiet',
+            weeklyCarbon: 31.4, greenPoints: 750, rank: 7, streakDays: 5),
+      ];
 }
 
 class GreenTip {
@@ -81,7 +40,7 @@ class GreenTip {
   final String title;
   final String description;
   final String icon;
-  final double potentialSaving; // kg CO2
+  final double potentialSaving;
   final String category;
 
   const GreenTip({
@@ -93,62 +52,30 @@ class GreenTip {
     required this.category,
   });
 
-  static List<GreenTip> getDefaultTips() {
-    return [
-      const GreenTip(
-        id: '1',
-        title: 'Chuyển sang xe đạp',
-        description:
-            'Thay thế xe máy bằng xe đạp cho quãng đường dưới 5km giúp tiết kiệm ~0.5kg CO2 mỗi ngày.',
-        icon: '🚲',
-        potentialSaving: 0.5,
-        category: 'Di chuyển',
-      ),
-      const GreenTip(
-        id: '2',
-        title: 'Ăn chay 1 bữa/ngày',
-        description:
-            'Thay một bữa thịt bằng bữa chay có thể giảm tới 6.2kg CO2 mỗi tuần.',
-        icon: '🥗',
-        potentialSaving: 0.89,
-        category: 'Ăn uống',
-      ),
-      const GreenTip(
-        id: '3',
-        title: 'Tắt thiết bị khi không dùng',
-        description:
-            'Rút phích cắm các thiết bị điện khi không sử dụng giúp tiết kiệm 10% điện năng.',
-        icon: '💡',
-        potentialSaving: 0.3,
-        category: 'Năng lượng',
-      ),
-      const GreenTip(
-        id: '4',
-        title: 'Dùng xe buýt thay xe máy',
-        description:
-            'Đi xe buýt tiết kiệm hơn xe máy 0.014kg CO2/km và giảm ùn tắc giao thông.',
-        icon: '🚌',
-        potentialSaving: 0.42,
-        category: 'Di chuyển',
-      ),
-      const GreenTip(
-        id: '5',
-        title: 'Phân loại rác tái chế',
-        description:
-            'Phân loại và tái chế rác thải giảm phát thải khí nhà kính đáng kể từ bãi chôn lấp.',
-        icon: '♻️',
-        potentialSaving: 0.24,
-        category: 'Rác thải',
-      ),
-      const GreenTip(
-        id: '6',
-        title: 'Tắm nước lạnh',
-        description:
-            'Tắm nước lạnh thay nước nóng giúp tiết kiệm điện và giảm phát thải CO2.',
-        icon: '🚿',
-        potentialSaving: 0.15,
-        category: 'Năng lượng',
-      ),
-    ];
-  }
+  static List<GreenTip> getDefaultTips() => const [
+        GreenTip(id: '1', icon: '🚲', category: 'Di chuyen',
+            title: 'Chuyen sang xe dap',
+            description: 'Thay xe may bang xe dap cho quang duong duoi 5km giup tiet kiem ~0.5kg CO2 moi ngay.',
+            potentialSaving: 0.5),
+        GreenTip(id: '2', icon: '🥗', category: 'An uong',
+            title: 'An chay 1 bua/ngay',
+            description: 'Thay mot bua thit bang bua chay co the giam toi 6.2kg CO2 moi tuan.',
+            potentialSaving: 0.89),
+        GreenTip(id: '3', icon: '💡', category: 'Nang luong',
+            title: 'Tat thiet bi khi khong dung',
+            description: 'Rut phich cam cac thiet bi dien khi khong su dung giup tiet kiem 10% dien nang.',
+            potentialSaving: 0.3),
+        GreenTip(id: '4', icon: '🚌', category: 'Di chuyen',
+            title: 'Dung xe buyt thay xe may',
+            description: 'Di xe buyt tiet kiem hon xe may 0.014kg CO2/km va giam un tac giao thong.',
+            potentialSaving: 0.42),
+        GreenTip(id: '5', icon: '♻️', category: 'Rac thai',
+            title: 'Phan loai rac tai che',
+            description: 'Phan loai va tai che rac thai giam phat thai khi nha kinh dang ke.',
+            potentialSaving: 0.24),
+        GreenTip(id: '6', icon: '🚿', category: 'Nang luong',
+            title: 'Tam voi nuoc lanh',
+            description: 'Tam nuoc lanh thay nuoc nong giup tiet kiem dien va giam phat thai CO2.',
+            potentialSaving: 0.15),
+      ];
 }

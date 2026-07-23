@@ -1,91 +1,70 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../../core/constants/app_constants.dart';
-import '../models/activity_model.dart';
+import 'package:ecotrack/core/constants/app_constants.dart';
+import 'package:ecotrack/data/models/activity_model.dart';
 
 class GeminiService {
   static Future<String> getGreenTips({
     required double todayCarbon,
     required Map<ActivityCategory, double> categoryBreakdown,
   }) async {
-    // If no API key, return mock tips
-    if (AppConstants.geminiApiKey == 'YOUR_GEMINI_API_KEY') {
-      return _getMockTips(todayCarbon, categoryBreakdown);
+    if (!AppConstants.hasGeminiKey) {
+      return _mockTips(todayCarbon, categoryBreakdown);
     }
-
     try {
-      final highestCategory = categoryBreakdown.entries
-          .reduce((a, b) => a.value > b.value ? a : b);
+      final highest = categoryBreakdown.entries
+          .where((e) => e.value > 0)
+          .fold(MapEntry(ActivityCategory.transportation, 0.0), (p, c) => c.value > p.value ? c : p);
 
-      final prompt = '''
-Tôi là người dùng app theo dõi carbon footprint. Hôm nay tôi đã thải ra ${todayCarbon.toStringAsFixed(2)} kg CO2.
-Danh mục phát thải nhiều nhất của tôi là "${highestCategory.key.displayName}" với ${highestCategory.value.toStringAsFixed(2)} kg CO2.
+      final prompt =
+          'Toi la nguoi dung app theo doi carbon. Hom nay toi thai ${todayCarbon.toStringAsFixed(2)} kg CO2. '
+          'Danh muc cao nhat: "${highest.key.displayName}" voi ${highest.value.toStringAsFixed(2)} kg CO2. '
+          'Hay dua ra 3 goi y ngan gon, thuc te bang tieng Viet de giam carbon, '
+          'tap trung vao danh muc ${highest.key.displayName}. Bat dau moi goi y voi emoji.';
 
-Hãy đưa ra 3 gợi ý ngắn gọn, thực tế và cụ thể bằng tiếng Việt để tôi giảm carbon footprint, tập trung vào danh mục ${highestCategory.key.displayName}.
-Mỗi gợi ý không quá 2 câu. Bắt đầu mỗi gợi ý với emoji phù hợp.
-      ''';
-
-      final response = await http.post(
-        Uri.parse(
-            '${AppConstants.geminiBaseUrl}/models/gemini-pro:generateContent?key=${AppConstants.geminiApiKey}'),
+      final res = await http.post(
+        Uri.parse('${AppConstants.geminiBaseUrl}/models/${AppConstants.geminiModel}:generateContent?key=${AppConstants.geminiApiKey}'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'contents': [
-            {
-              'parts': [
-                {'text': prompt}
-              ]
-            }
-          ],
-          'generationConfig': {
-            'temperature': 0.7,
-            'maxOutputTokens': 500,
-          }
+          'contents': [{'parts': [{'text': prompt}]}],
+          'generationConfig': {'temperature': 0.7, 'maxOutputTokens': 500},
         }),
       );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return data['candidates'][0]['content']['parts'][0]['text'] ?? '';
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final text = data['candidates']?[0]?['content']?['parts']?[0]?['text'];
+        if (text != null && (text as String).isNotEmpty) return text;
       }
-
-      return _getMockTips(todayCarbon, categoryBreakdown);
-    } catch (e) {
-      return _getMockTips(todayCarbon, categoryBreakdown);
-    }
+    } catch (_) {}
+    return _mockTips(todayCarbon, categoryBreakdown);
   }
 
-  static String _getMockTips(
-      double todayCarbon, Map<ActivityCategory, double> categoryBreakdown) {
-    if (todayCarbon < 5) {
-      return '🌟 Tuyệt vời! Hôm nay bạn phát thải rất ít CO2. Hãy duy trì lối sống xanh này!\n\n'
-          '🚲 Thử đi xe đạp thay xe máy cho quãng đường ngắn để giảm thêm carbon.\n\n'
-          '🌱 Chia sẻ thành tích xanh của bạn để truyền cảm hứng cho bạn bè!';
+  static String _mockTips(double carbon, Map<ActivityCategory, double> breakdown) {
+    if (carbon < 5) {
+      return '🌟 Tuyet voi! Hom nay ban phat thai rat it CO2. Hay duy tri loi song xanh nay!\n\n'
+          '🚲 Thu di xe dap thay xe may cho quang duong ngan de giam them carbon.\n\n'
+          '🌱 Chia se thanh tich xanh cua ban de truyen cam hung cho ban be!';
     }
-
-    final highestCategory = categoryBreakdown.entries
+    final top = breakdown.entries
         .where((e) => e.value > 0)
-        .fold(
-            MapEntry(ActivityCategory.transportation, 0.0),
-            (prev, curr) => curr.value > prev.value ? curr : prev);
-
-    switch (highestCategory.key) {
+        .fold(MapEntry(ActivityCategory.transportation, 0.0), (p, c) => c.value > p.value ? c : p);
+    switch (top.key) {
       case ActivityCategory.transportation:
-        return '🚌 Thử đi xe buýt hoặc carpooling thay vì lái xe một mình để giảm 50% lượng CO2 từ di chuyển.\n\n'
-            '🚲 Với quãng đường dưới 3km, xe đạp hoặc đi bộ là lựa chọn hoàn hảo - không phát thải và tốt cho sức khỏe.\n\n'
-            '⚡ Cân nhắc chuyển sang xe điện trong tương lai, xe điện tại Việt Nam thải ít hơn 70% CO2 so với xe xăng.';
+        return '🚌 Thu di xe buyt hoac carpooling thay vi lai xe mot minh de giam 50% luong CO2 tu di chuyen.\n\n'
+            '🚲 Voi quang duong duoi 3km, xe dap hoac di bo la lua chon hoan hao.\n\n'
+            '⚡ Can nhac chuyen sang xe dien - thai it hon 70% CO2.';
       case ActivityCategory.food:
-        return '🥗 Thêm 1 bữa chay mỗi ngày có thể giảm tới 0.9kg CO2 - tương đương không đi 9km bằng xe máy.\n\n'
-            '🛒 Chọn thực phẩm địa phương và theo mùa để giảm carbon từ vận chuyển và bảo quản lạnh.\n\n'
-            '🐟 Thay thịt bò bằng cá hoặc gà - phát thải chỉ bằng 1/6 so với thịt bò.';
+        return '🥗 Them 1 bua chay moi ngay co the giam toi 0.9kg CO2.\n\n'
+            '🛒 Chon thuc pham dia phuong va theo mua.\n\n'
+            '🐟 Thay thit bo bang ca hoac ga - phat thai chi bang 1/6.';
       case ActivityCategory.energy:
-        return '💡 Thay bóng đèn LED tiết kiệm hơn 75% điện năng so với bóng đèn thường.\n\n'
-            '❄️ Đặt điều hòa ở 26°C thay vì 24°C tiết kiệm khoảng 10% điện, tương đương ~0.2kg CO2/ngày.\n\n'
-            '🔌 Rút phích cắm thiết bị khi không dùng - "vampire power" có thể chiếm tới 10% hóa đơn điện.';
+        return '💡 Thay bong den LED tiet kiem hon 75% dien nang.\n\n'
+            '❄️ Dat dieu hoa o 26°C thay vi 24°C.\n\n'
+            '🔌 Rut phich cam thiet bi khi khong dung.';
       default:
-        return '🌿 Mỗi hành động nhỏ đều có ý nghĩa lớn. Hãy cố gắng giảm 10% carbon so với hôm nay!\n\n'
-            '♻️ Phân loại rác tái chế đúng cách giúp giảm phát thải từ bãi chôn lấp.\n\n'
-            '💧 Tiết kiệm nước cũng góp phần giảm năng lượng xử lý nước - hãy tắt vòi khi không cần.';
+        return '🌿 Moi hanh dong nho deu co y nghia lon.\n\n'
+            '♻️ Phan loai rac tai che dung cach.\n\n'
+            '💧 Tiet kiem nuoc - tat voi khi khong can.';
     }
   }
 }

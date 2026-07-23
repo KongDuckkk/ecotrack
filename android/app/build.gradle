@@ -4,21 +4,12 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
     id "com.google.gms.google-services"
 }
-
 android {
     namespace "com.example.ecotrack"
     compileSdk flutter.compileSdkVersion
-    ndkVersion "27.0.12077973"
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
-
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
-
+    ndkVersion "28.2.13676358"
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    kotlinOptions { jvmTarget = "1.8" }
     defaultConfig {
         applicationId "com.example.ecotrack"
         minSdkVersion flutter.minSdkVersion
@@ -27,22 +18,10 @@ android {
         versionName flutter.versionName
         multiDexEnabled true
     }
-
-    buildTypes {
-        release {
-            signingConfig signingConfigs.debug
-            minifyEnabled false
-            shrinkResources false
-        }
-    }
+    buildTypes { release { signingConfig signingConfigs.debug } }
 }
-
-flutter {
-    source "../.."
-}
-
+flutter { source "../.." }
 dependencies {
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
     implementation platform("com.google.firebase:firebase-bom:33.1.2")
     implementation "com.google.firebase:firebase-analytics"
     implementation "com.google.android.gms:play-services-auth:21.2.0"
